@@ -13,7 +13,6 @@ import sys
 import sgtk
 from sgtk.errors import TankError
 from sgtk.platform.engine import current_engine
-from sgtk.platform.qt import QtCore, QtGui
 
 settings = sgtk.platform.import_framework("tk-framework-shotgunutils", "settings")
 
@@ -40,7 +39,18 @@ class ShotgunPythonConsoleWidget(PythonConsoleWidget):
         :param parent: The console's parent widget.
         """
 
-        super().__init__(parent)
+        # Imported here rather than at module level: sgtk.platform.qt.QtCore/QtGui
+        # are populated by the engine at init time (see tk-desktop's engine.py,
+        # which sets qt.QtCore/qt.QtGui during init_engine()). Importing them at
+        # module load time can run before that population has happened depending
+        # on when this module first gets imported, raising
+        # "ImportError: cannot import name 'QtCore' from 'tank.platform.qt'".
+        # By construction this __init__ only ever runs once a widget is actually
+        # being built, which can only happen after the engine exists, so it's
+        # always safe here.
+        from sgtk.platform.qt import QtGui
+
+        super(ShotgunPythonConsoleWidget, self).__init__(parent)
 
         # Use the engine passed in or default to the current engine
         self._engine = engine or current_engine()
@@ -48,17 +58,17 @@ class ShotgunPythonConsoleWidget(PythonConsoleWidget):
         # if not running in an engine, then we're hosed
         if not self._engine:
             raise TankError(
-                "Unable to initialize FlowProductionTrackingPythonConsole. No engine running"
+                "Unable to initialize ShotGridPythonConsole. No engine running"
             )
 
         self._settings_manager = settings.UserSettings(sgtk.platform.current_bundle())
 
         # add a welcome message to the output widget
         welcome_message = (
-            "Welcome to the Flow Production Tracking Python Console!\n\n"
+            "Welcome to the SG Python Console!\n\n"
             "Python %s\n\n"
             "- A tk API handle is available via the 'tk' variable\n"
-            "- A PTR API handle is available via the 'shotgun' variable\n"
+            "- A SG API handle is available via the 'shotgun' variable\n"
             "- Your current context is stored in the 'context' variable\n"
             "- The shell engine can be accessed via the 'engine' variable\n\n"
             % (sys.version,)
@@ -105,13 +115,14 @@ class ShotgunPythonConsoleWidget(PythonConsoleWidget):
         """
         Handles saving settings for the console before it is closed.
         """
+        from sgtk.platform.qt import QtGui
 
         # closing. disconnect this instance from the about to quit signal
         app = QtGui.QApplication.instance()
         app.aboutToQuit.disconnect()
 
         self._save_settings()
-        super().closeEvent(event)
+        super(ShotgunPythonConsoleWidget, self).closeEvent(event)
 
     def _get_sg_globals(self):
         """
@@ -140,7 +151,7 @@ class ShotgunPythonConsoleWidget(PythonConsoleWidget):
         The user must click and hold the open button to trigger the menu building.
         """
 
-        super()._build_open_file_menu()
+        super(ShotgunPythonConsoleWidget, self)._build_open_file_menu()
 
         app = sgtk.platform.current_bundle()
 
