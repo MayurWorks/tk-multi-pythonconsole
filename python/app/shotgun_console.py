@@ -14,8 +14,6 @@ import sgtk
 from sgtk.errors import TankError
 from sgtk.platform.engine import current_engine
 
-settings = sgtk.platform.import_framework("tk-framework-shotgunutils", "settings")
-
 from .console import PythonConsoleWidget
 
 
@@ -49,6 +47,18 @@ class ShotgunPythonConsoleWidget(PythonConsoleWidget):
         # being built, which can only happen after the engine exists, so it's
         # always safe here.
         from sgtk.platform.qt import QtGui
+
+        # Same reasoning as above: import_framework() requires _tank_bundle to
+        # already be stamped onto this module by Toolkit's import_module()
+        # machinery, which only happens once the enclosing app package has
+        # finished importing. At module load time (from app/__init__.py's
+        # "from . import shotgun_console") that stamp doesn't exist yet, and
+        # import_framework() raises TankCurrentModuleNotFoundError. By the time
+        # a widget is actually constructed the app is fully loaded, so it's
+        # safe here.
+        settings = sgtk.platform.import_framework(
+            "tk-framework-shotgunutils", "settings"
+        )
 
         super(ShotgunPythonConsoleWidget, self).__init__(parent)
 
