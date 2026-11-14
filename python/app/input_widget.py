@@ -367,7 +367,7 @@ class PythonInputWidget(QtGui.QPlainTextEdit):
             # Will remove the # from the given line and if present the immediate space after.
             # This regex should strip the first # before a character and the immediate space after if found.
             # https://regex101.com/r/bQ9OXk/1
-            altered_line = re.sub(r"^((?:[ \t]+)?)# ?", r"\g<1>", line, 1)
+            altered_line = re.sub(r"^((?:[ \t]+)?)# ?", r"\g<1>", line, count=1)
             return altered_line
 
         # Before attempting to alter the line, we should loop over the selected lines
