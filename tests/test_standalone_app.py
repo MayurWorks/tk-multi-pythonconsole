@@ -30,22 +30,31 @@ def set_environment(current_path):
     sys.path.insert(0, current_path + "/../python")
 
     # make sure tk-core is removed from the path so that
-    # we can test the python console app standalone.
+    # we can test the python console app standalone: every entry that holds
+    # sgtk, whatever it is called (a tk-core checkout, or ShotGrid Desktop's
+    # cached core at ~/.shotgun/<site>/<config>/cfg/install/core/python).
     # store the removed paths so we can restore them after the test completes.
+    def has_sgtk(path):
+        return "tk-core" in path or os.path.isfile(
+            os.path.join(path or os.curdir, "sgtk", "__init__.py"))
+
     removed_paths = []
     for a_path in reversed(sys.path):
-        if "tk-core" in a_path:
+        if has_sgtk(a_path):
             removed_paths.append(a_path)
             sys.path.remove(a_path)
 
-    if "sgtk" in sys.modules:
-        del sys.modules["sgtk"]
+    hidden_modules = {}
+    for name in list(sys.modules):
+        if name.split(".")[0] in ("sgtk", "tank", "tank_vendor"):
+            hidden_modules[name] = sys.modules.pop(name)
 
     # Now yield so that the test runs.
     yield
 
-    # Now restore the removed paths.
+    # Now restore the removed paths and modules.
     sys.path.extend(removed_paths)
+    sys.modules.update(hidden_modules)
 
 
 @pytest.fixture(scope="module")
